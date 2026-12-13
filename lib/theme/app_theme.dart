@@ -1,85 +1,133 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-/// Цветовая палитра: тёплые бежевые и светло-коричневые оттенки.
 class AppColors {
-  static const background = Color(0xFFFAF7F2);
-  static const surface = Colors.white;
-  static const primary = Color(0xFF6F5B49);
-  static const accent = Color(0xFFC8A27A);
-  static const chip = Color(0xFFF0EBE4);
-  static const border = Color(0xFFE2D9CE);
-  static const ink = Color(0xFF2B2420);
-  static const muted = Color(0xFF8A7D72);
-  static const heart = Color(0xFFB5523B);
-  static const star = Color(0xFFD9A441);
-  static const shadow = Color(0x1F000000);
+  const AppColors({
+    required this.background,
+    required this.surface,
+    required this.primary,
+    required this.onPrimary,
+    required this.accent,
+    required this.chip,
+    required this.border,
+    required this.ink,
+    required this.muted,
+    required this.heart,
+    required this.star,
+    required this.shadow,
+  });
+
+  final Color background;
+  final Color surface;
+  final Color primary;
+  final Color onPrimary;
+  final Color accent;
+  final Color chip;
+  final Color border;
+  final Color ink;
+  final Color muted;
+  final Color heart;
+  final Color star;
+  final Color shadow;
+
+  static const light = AppColors(
+    background: Color(0xFFFAF7F2),
+    surface: Colors.white,
+    primary: Color(0xFF6F5B49),
+    onPrimary: Colors.white,
+    accent: Color(0xFFC8A27A),
+    chip: Color(0xFFF0EBE4),
+    border: Color(0xFFE2D9CE),
+    ink: Color(0xFF2B2420),
+    muted: Color(0xFF8A7D72),
+    heart: Color(0xFFB5523B),
+    star: Color(0xFFD9A441),
+    shadow: Color(0x1F000000),
+  );
+
+  static const dark = AppColors(
+    background: Color(0xFF1C1713),
+    surface: Color(0xFF2A231D),
+    primary: Color(0xFFC8A27A),
+    onPrimary: Color(0xFF1C1713),
+    accent: Color(0xFF8B6B4A),
+    chip: Color(0xFF3A3129),
+    border: Color(0xFF4A3F35),
+    ink: Color(0xFFF3EBE1),
+    muted: Color(0xFFB5A898),
+    heart: Color(0xFFE07A5F),
+    star: Color(0xFFE0B04F),
+    shadow: Color(0x66000000),
+  );
+
+  static AppColors of(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark ? dark : light;
 }
 
 class AppTheme {
-  /// Общая форма для всех карточек в приложении.
+  AppTheme._();
+
   static const cardShape = RoundedRectangleBorder(
     borderRadius: BorderRadius.all(Radius.circular(16)),
   );
 
-  static ThemeData get light {
-    final base = ThemeData.light().textTheme;
+  static ThemeData get light => _build(AppColors.light, Brightness.light);
+  static ThemeData get dark => _build(AppColors.dark, Brightness.dark);
 
-    // Заголовки — шрифт с засечками (Lora), основной текст — Inter.
+  static ThemeData _build(AppColors c, Brightness brightness) {
+    final base = ThemeData(brightness: brightness).textTheme;
+
     final textTheme = base.copyWith(
       headlineMedium: GoogleFonts.lora(
         fontSize: 26,
         fontWeight: FontWeight.w600,
-        color: AppColors.ink,
+        color: c.ink,
       ),
       titleLarge: GoogleFonts.lora(
         fontSize: 20,
         fontWeight: FontWeight.w600,
-        color: AppColors.ink,
+        color: c.ink,
       ),
       titleMedium: GoogleFonts.inter(
         fontSize: 14,
         fontWeight: FontWeight.w600,
-        color: AppColors.ink,
+        color: c.ink,
       ),
-      bodyMedium: GoogleFonts.inter(
-        fontSize: 14,
-        height: 1.5,
-        color: AppColors.ink,
-      ),
-      bodySmall: GoogleFonts.inter(
-        fontSize: 12,
-        height: 1.4,
-        color: AppColors.muted,
-      ),
+      bodyMedium: GoogleFonts.inter(fontSize: 14, height: 1.5, color: c.ink),
+      bodySmall: GoogleFonts.inter(fontSize: 12, height: 1.4, color: c.muted),
     );
 
     return ThemeData(
       useMaterial3: true,
-      scaffoldBackgroundColor: AppColors.background,
-      colorScheme: const ColorScheme.light(
-        primary: AppColors.primary,
-        onPrimary: Colors.white,
-        secondary: AppColors.accent,
-        surface: AppColors.background,
-        onSurface: AppColors.ink,
+      scaffoldBackgroundColor: c.background,
+      colorScheme: ColorScheme.fromSeed(
+        seedColor: c.primary,
+        brightness: brightness,
+      ).copyWith(
+        primary: c.primary,
+        onPrimary: c.onPrimary,
+        secondary: c.accent,
+        surface: c.background,
+        onSurface: c.ink,
       ),
       textTheme: textTheme,
       appBarTheme: AppBarTheme(
-        backgroundColor: AppColors.background,
-        foregroundColor: AppColors.ink,
+        backgroundColor: c.background,
+        foregroundColor: c.ink,
         elevation: 0,
         scrolledUnderElevation: 0,
+        surfaceTintColor: Colors.transparent,
+        centerTitle: false,
         titleTextStyle: GoogleFonts.lora(
           fontSize: 22,
           fontWeight: FontWeight.w600,
-          color: AppColors.ink,
+          color: c.ink,
         ),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
-          backgroundColor: AppColors.primary,
-          foregroundColor: Colors.white,
+          backgroundColor: c.primary,
+          foregroundColor: c.onPrimary,
           elevation: 0,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(10),
@@ -89,17 +137,35 @@ class AppTheme {
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          foregroundColor: AppColors.ink,
-          side: const BorderSide(color: AppColors.border),
+          foregroundColor: c.ink,
+          side: BorderSide(color: c.border),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(10),
           ),
         ),
       ),
-      snackBarTheme: const SnackBarThemeData(
-        backgroundColor: AppColors.primary,
+      navigationBarTheme: NavigationBarThemeData(
+        backgroundColor: c.surface,
+        surfaceTintColor: Colors.transparent,
+        indicatorColor: c.chip,
+        labelTextStyle: WidgetStateProperty.resolveWith((states) {
+          final selected = states.contains(WidgetState.selected);
+          return GoogleFonts.inter(
+            fontSize: 11,
+            fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+            color: selected ? c.primary : c.muted,
+          );
+        }),
+        iconTheme: WidgetStateProperty.resolveWith((states) {
+          final selected = states.contains(WidgetState.selected);
+          return IconThemeData(color: selected ? c.primary : c.muted);
+        }),
+      ),
+      snackBarTheme: SnackBarThemeData(
+        backgroundColor: c.primary,
         behavior: SnackBarBehavior.floating,
-        contentTextStyle: TextStyle(color: Colors.white),
+        actionTextColor: c.onPrimary,
+        contentTextStyle: TextStyle(color: c.onPrimary),
       ),
     );
   }

@@ -4,22 +4,29 @@ import '../models/book.dart';
 import '../theme/app_theme.dart';
 import 'book_cover.dart';
 
-/// Горизонтальная карточка: обложка слева, информация и кнопка справа.
 class BookCard extends StatelessWidget {
-  const BookCard({super.key, required this.book, required this.onTap});
+  const BookCard({
+    super.key,
+    required this.book,
+    required this.heroTag,
+    required this.onTap,
+  });
 
   final Book book;
+  final String heroTag;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    final c = AppColors.of(context);
 
     return Card(
       margin: EdgeInsets.zero,
-      color: AppColors.surface,
+      color: c.surface,
+      surfaceTintColor: Colors.transparent,
       elevation: 2,
-      shadowColor: AppColors.shadow,
+      shadowColor: c.shadow,
       shape: AppTheme.cardShape,
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -32,25 +39,32 @@ class BookCard extends StatelessWidget {
               SizedBox(
                 width: 84,
                 height: 120,
-                child: BookCover(url: book.coverUrl),
+                child: Hero(
+                  tag: heroTag,
+                  child: BookCover(url: book.coverUrl),
+                ),
               ),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
                       book.title,
-                      maxLines: 1,
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: text.titleMedium,
                     ),
                     const SizedBox(height: 2),
-                    Text(book.author, style: text.bodySmall),
+                    Text(
+                      book.author,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: text.bodySmall,
+                    ),
                     const SizedBox(height: 6),
                     Text(
-                      book.description,
+                      book.teaser,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: text.bodySmall,
@@ -58,14 +72,27 @@ class BookCard extends StatelessWidget {
                     const SizedBox(height: 8),
                     Row(
                       children: [
-                        const Icon(
-                          Icons.star_rounded,
-                          size: 16,
-                          color: AppColors.star,
+                        Expanded(
+                          child: book.hasRating
+                              ? Row(
+                                  children: [
+                                    Icon(
+                                      Icons.star_rounded,
+                                      size: 16,
+                                      color: c.star,
+                                    ),
+                                    const SizedBox(width: 4),
+                                    Text(book.ratingLabel,
+                                        style: text.bodySmall),
+                                  ],
+                                )
+                              : Text(
+                                  'No ratings yet',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: text.bodySmall,
+                                ),
                         ),
-                        const SizedBox(width: 4),
-                        Text('${book.rating}', style: text.bodySmall),
-                        const Spacer(),
                         ElevatedButton.icon(
                           onPressed: () => _addToCart(context),
                           icon: const Icon(
@@ -98,6 +125,6 @@ class BookCard extends StatelessWidget {
   void _addToCart(BuildContext context) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text('"${book.title}" added to cart')));
+      ..showSnackBar(const SnackBar(content: Text('Cart is coming soon')));
   }
 }

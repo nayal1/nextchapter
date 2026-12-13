@@ -1,20 +1,48 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
-import 'screens/home_screen.dart';
+import 'providers/books_provider.dart';
+import 'providers/nav_provider.dart';
+import 'providers/theme_provider.dart';
+import 'screens/main_shell.dart';
+import 'services/api_service.dart';
+import 'services/storage_service.dart';
 import 'theme/app_theme.dart';
 
-void main() => runApp(const NextChapterApp());
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  final storage = await StorageService.create();
+
+  runApp(
+    MultiProvider(
+      providers: [
+        Provider<StorageService>.value(value: storage),
+        ChangeNotifierProvider(create: (_) => ThemeProvider(storage)),
+        ChangeNotifierProvider(create: (_) => NavProvider()),
+        ChangeNotifierProvider(
+          create: (_) => BooksProvider(ApiService())..loadHome(),
+        ),
+      ],
+      child: const NextChapterApp(),
+    ),
+  );
+}
 
 class NextChapterApp extends StatelessWidget {
   const NextChapterApp({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final themeProvider = context.watch<ThemeProvider>();
+
     return MaterialApp(
       title: 'NextChapter',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
-      home: const HomeScreen(),
+      darkTheme: AppTheme.dark,
+      themeMode: themeProvider.mode,
+      home: const MainShell(),
     );
   }
 }

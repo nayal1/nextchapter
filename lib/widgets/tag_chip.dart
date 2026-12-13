@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
 
-/// Небольшой тег (жанр, возрастное ограничение).
 class TagChip extends StatelessWidget {
   const TagChip(this.label, {super.key});
 
@@ -10,16 +9,18 @@ class TagChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = AppColors.of(context);
+
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
-        color: AppColors.chip,
+        color: c.chip,
         borderRadius: BorderRadius.circular(8),
       ),
       child: Text(
         label,
         style: Theme.of(context).textTheme.bodySmall?.copyWith(
-              color: AppColors.ink,
+              color: c.ink,
               fontSize: 11,
             ),
       ),

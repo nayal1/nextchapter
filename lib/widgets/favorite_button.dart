@@ -2,8 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
 
-/// Кнопка-сердечко «в любимое».
-/// Хранит своё состояние и обновляет его через setState().
 class FavoriteButton extends StatefulWidget {
   const FavoriteButton({
     super.key,
@@ -30,10 +28,13 @@ class _FavoriteButtonState extends State<FavoriteButton> {
 
   @override
   Widget build(BuildContext context) {
+    final c = AppColors.of(context);
+
     return Material(
-      color: Colors.white,
+      color: c.surface,
+      surfaceTintColor: Colors.transparent,
       elevation: 2,
-      shadowColor: AppColors.shadow,
+      shadowColor: c.shadow,
       shape: const CircleBorder(),
       child: InkWell(
         customBorder: const CircleBorder(),
@@ -48,7 +49,7 @@ class _FavoriteButtonState extends State<FavoriteButton> {
               _isFavorite ? Icons.favorite : Icons.favorite_border,
               key: ValueKey(_isFavorite),
               size: widget.size,
-              color: _isFavorite ? AppColors.heart : AppColors.primary,
+              color: _isFavorite ? c.heart : c.primary,
             ),
           ),
         ),

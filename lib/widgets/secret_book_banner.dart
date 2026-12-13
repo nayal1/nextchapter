@@ -4,9 +4,6 @@ import '../models/book.dart';
 import '../theme/app_theme.dart';
 import 'tag_chip.dart';
 
-/// Блок «Секретная книга» в том же стиле, что и карточки книг:
-/// вместо обложки — «завёрнутая» книга со знаком вопроса.
-/// Видны только жанр, возрастное ограничение и цена.
 class SecretBookBanner extends StatelessWidget {
   const SecretBookBanner({
     super.key,
@@ -20,12 +17,14 @@ class SecretBookBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    final c = AppColors.of(context);
 
     return Card(
       margin: EdgeInsets.zero,
-      color: AppColors.surface,
+      color: c.surface,
+      surfaceTintColor: Colors.transparent,
       elevation: 2,
-      shadowColor: AppColors.shadow,
+      shadowColor: c.shadow,
       shape: AppTheme.cardShape,
       child: Padding(
         padding: const EdgeInsets.all(12),
@@ -36,16 +35,16 @@ class SecretBookBanner extends StatelessWidget {
               width: 84,
               height: 120,
               decoration: BoxDecoration(
-                color: AppColors.primary,
+                color: c.primary,
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: AppColors.accent, width: 2),
+                border: Border.all(color: c.accent, width: 2),
               ),
               alignment: Alignment.center,
               child: Text(
                 '?',
                 style: text.headlineMedium?.copyWith(
                   fontSize: 44,
-                  color: AppColors.background,
+                  color: c.onPrimary,
                 ),
               ),
             ),
@@ -53,7 +52,6 @@ class SecretBookBanner extends StatelessWidget {
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
                 children: [
                   Text('Surprise Book', style: text.titleMedium),
                   const SizedBox(height: 4),
@@ -77,9 +75,7 @@ class SecretBookBanner extends StatelessWidget {
                     children: [
                       Text(
                         secretBook.priceLabel,
-                        style: text.titleMedium?.copyWith(
-                          color: AppColors.primary,
-                        ),
+                        style: text.titleMedium?.copyWith(color: c.primary),
                       ),
                       const Spacer(),
                       ElevatedButton.icon(
