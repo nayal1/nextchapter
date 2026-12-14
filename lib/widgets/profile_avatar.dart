@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../providers/auth_provider.dart';
+import '../providers/theme_provider.dart';
+import '../screens/account_screen.dart';
 import '../theme/app_theme.dart';
 import '../utils/auth_guard.dart';
 
@@ -17,47 +19,8 @@ class ProfileAvatar extends StatelessWidget {
     }
     if (!context.mounted) return;
 
-    final c = AppColors.of(context);
-    final text = Theme.of(context).textTheme;
-
-    await showModalBottomSheet<void>(
-      context: context,
-      showDragHandle: true,
-      builder: (sheetContext) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              CircleAvatar(
-                radius: 28,
-                backgroundColor: c.primary,
-                child: Text(
-                  auth.initial,
-                  style: TextStyle(color: c.onPrimary, fontSize: 22),
-                ),
-              ),
-              const SizedBox(height: 12),
-              Text(auth.displayName, style: text.titleLarge),
-              Text(auth.email ?? '', style: text.bodySmall),
-              const SizedBox(height: 16),
-              OutlinedButton.icon(
-                onPressed: () async {
-                  await auth.logout();
-                  if (sheetContext.mounted) {
-                    Navigator.of(sheetContext).pop();
-                  }
-                },
-                icon: const Icon(Icons.logout, size: 18),
-                label: const Text('Log out'),
-                style: OutlinedButton.styleFrom(
-                  minimumSize: const Size(double.infinity, 48),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
+    Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => const AccountScreen()),
     );
   }
 
@@ -65,22 +28,35 @@ class ProfileAvatar extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
     final auth = context.watch<AuthProvider>();
+    final isDark = context.watch<ThemeProvider>().isDark;
 
-    return Padding(
-      padding: const EdgeInsets.only(left: 4, right: 16),
-      child: GestureDetector(
-        onTap: () => _onTap(context),
-        child: CircleAvatar(
-          radius: 16,
-          backgroundColor: c.primary,
-          child: auth.isLoggedIn
-              ? Text(
-                  auth.initial,
-                  style: TextStyle(color: c.onPrimary, fontSize: 13),
-                )
-              : Icon(Icons.person_outline, size: 18, color: c.onPrimary),
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        IconButton(
+          tooltip: isDark ? 'Light theme' : 'Dark theme',
+          onPressed: () => context.read<ThemeProvider>().toggle(),
+          icon: Icon(
+            isDark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
+          ),
         ),
-      ),
+        Padding(
+          padding: const EdgeInsets.only(left: 4, right: 16),
+          child: GestureDetector(
+            onTap: () => _onTap(context),
+            child: CircleAvatar(
+              radius: 16,
+              backgroundColor: c.primary,
+              child: auth.isLoggedIn
+                  ? Text(
+                      auth.initial,
+                      style: TextStyle(color: c.onPrimary, fontSize: 13),
+                    )
+                  : Icon(Icons.person_outline, size: 18, color: c.onPrimary),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

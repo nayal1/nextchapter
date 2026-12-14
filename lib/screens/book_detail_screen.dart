@@ -10,12 +10,12 @@ import '../services/api_service.dart';
 import '../theme/app_theme.dart';
 import '../utils/book_actions.dart';
 import '../utils/navigation.dart';
-import '../utils/snackbars.dart';
 import '../widgets/app_bottom_nav.dart';
 import '../widgets/book_gallery.dart';
 import '../widgets/profile_avatar.dart';
 import '../widgets/reviews_section.dart';
 import '../widgets/tag_chip.dart';
+import 'preview_screen.dart';
 
 class BookDetailScreen extends StatefulWidget {
   const BookDetailScreen({
@@ -25,7 +25,7 @@ class BookDetailScreen extends StatefulWidget {
   });
 
   final Book book;
-  final String heroTag;
+  final String heroTag; 
 
   @override
   State<BookDetailScreen> createState() => _BookDetailScreenState();
@@ -187,10 +187,13 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
           ],
         ),
         const SizedBox(height: 12),
-        OutlinedButton(
-          onPressed: () => showAppSnackBar(context, 'Preview is coming soon'),
+        OutlinedButton.icon(
+          onPressed: () => Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => PreviewScreen(book: book)),
+          ),
+          icon: const Icon(Icons.menu_book_outlined, size: 18),
+          label: const Text('Read Preview'),
           style: OutlinedButton.styleFrom(minimumSize: const Size(0, 44)),
-          child: const Text('Read Preview'),
         ),
       ],
     );

@@ -11,14 +11,15 @@ import '../utils/snackbars.dart';
 import '../widgets/book_cover.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/profile_avatar.dart';
+import 'payment_screen.dart';
 
 class CartScreen extends StatelessWidget {
   const CartScreen({super.key});
 
   void _remove(BuildContext context, CartItem item) {
     final cart = context.read<CartProvider>();
-    final index = cart.indexOf(item.book.id);
-    cart.remove(item.book.id);
+    final index = cart.indexOf(item.id);
+    cart.remove(item.id);
 
     showUndoSnackBar(
       context,
@@ -27,8 +28,12 @@ class CartScreen extends StatelessWidget {
     );
   }
 
-  void _buy(BuildContext context) =>
-      showAppSnackBar(context, 'Checkout is coming soon');
+  void _checkout(BuildContext context, List<CartItem> items) {
+    if (items.isEmpty) return;
+    Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => PaymentScreen(items: List.of(items))),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -81,7 +86,7 @@ class CartScreen extends StatelessWidget {
               child: _CartItemTile(
                 item: item,
                 onRemove: () => _remove(context, item),
-                onBuy: () => _buy(context),
+                onBuy: () => _checkout(context, [item]),
               ),
             ),
           Center(
@@ -104,7 +109,10 @@ class CartScreen extends StatelessWidget {
           ? _SummaryBar(
               count: cart.selectedCount,
               total: cart.selectedTotal,
-              onBuy: () => _buy(context),
+              onBuy: () => _checkout(
+                context,
+                context.read<CartProvider>().selectedItems,
+              ),
             )
           : null,
     );
@@ -126,8 +134,8 @@ class _CartItemTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final c = AppColors.of(context);
-    final book = item.book;
-    final tag = 'cart-${book.id}';
+    final book = item.book; 
+    final tag = 'cart-${item.id}';
 
     return Card(
       margin: EdgeInsets.zero,
@@ -138,7 +146,7 @@ class _CartItemTile extends StatelessWidget {
       shape: AppTheme.cardShape,
       clipBehavior: Clip.antiAlias,
       child: InkWell(
-        onTap: () => openBook(context, book, tag),
+        onTap: book == null ? null : () => openBook(context, book, tag),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(4, 12, 12, 12),
           child: Row(
@@ -147,15 +155,28 @@ class _CartItemTile extends StatelessWidget {
               Checkbox(
                 value: item.selected,
                 onChanged: (_) =>
-                    context.read<CartProvider>().toggleSelected(book.id),
+                    context.read<CartProvider>().toggleSelected(item.id),
               ),
               SizedBox(
                 width: 64,
                 height: 96,
-                child: Hero(
-                  tag: tag,
-                  child: BookCover(url: book.coverUrl),
-                ),
+                child: book == null
+                    ? DecoratedBox(
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(12),
+                          gradient: LinearGradient(
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                            colors: [c.primary, c.accent],
+                          ),
+                        ),
+                        child: Icon(
+                          Icons.help_outline_rounded,
+                          size: 32,
+                          color: c.onPrimary,
+                        ),
+                      )
+                    : Hero(tag: tag, child: BookCover(url: book.coverUrl)),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -163,21 +184,21 @@ class _CartItemTile extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      book.title,
+                      item.title,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: text.titleMedium,
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      book.author,
+                      item.subtitle,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: text.bodySmall,
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      book.priceLabel,
+                      '\$${item.price.toStringAsFixed(2)}',
                       style: text.titleMedium?.copyWith(color: c.primary),
                     ),
                     const SizedBox(height: 8),

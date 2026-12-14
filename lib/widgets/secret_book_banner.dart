@@ -1,23 +1,22 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
-import '../models/book.dart';
+import '../models/secret_pick.dart';
+import '../providers/cart_provider.dart';
 import '../theme/app_theme.dart';
+import '../utils/book_actions.dart';
 import 'tag_chip.dart';
 
 class SecretBookBanner extends StatelessWidget {
-  const SecretBookBanner({
-    super.key,
-    required this.secretBook,
-    required this.onTap,
-  });
+  const SecretBookBanner({super.key, required this.pick});
 
-  final SecretBook secretBook;
-  final VoidCallback onTap;
+  final SecretPick pick;
 
   @override
   Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
     final c = AppColors.of(context);
+    final text = Theme.of(context).textTheme;
+    final inCart = context.watch<CartProvider>().contains('secret-${pick.id}');
 
     return Card(
       margin: EdgeInsets.zero,
@@ -28,75 +27,96 @@ class SecretBookBanner extends StatelessWidget {
       shape: AppTheme.cardShape,
       child: Padding(
         padding: const EdgeInsets.all(12),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
-              width: 84,
-              height: 120,
-              decoration: BoxDecoration(
-                color: c.primary,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: c.accent, width: 2),
-              ),
-              alignment: Alignment.center,
-              child: Text(
-                '?',
-                style: text.headlineMedium?.copyWith(
-                  fontSize: 44,
+        child: AnimatedSwitcher(
+          duration: const Duration(milliseconds: 350),
+          child: Row(
+            key: ValueKey(pick.id),
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 84,
+                height: 120,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(12),
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [c.primary, c.accent],
+                  ),
+                ),
+                child: Icon(
+                  Icons.help_outline_rounded,
+                  size: 40,
                   color: c.onPrimary,
                 ),
               ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('Surprise Book', style: text.titleMedium),
-                  const SizedBox(height: 4),
-                  Text(
-                    secretBook.teaser,
-                    maxLines: 3,
-                    overflow: TextOverflow.ellipsis,
-                    style: text.bodySmall,
-                  ),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 6,
-                    runSpacing: 6,
-                    children: [
-                      TagChip(secretBook.genre),
-                      TagChip(secretBook.ageRating),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  Row(
-                    children: [
-                      Text(
-                        secretBook.priceLabel,
-                        style: text.titleMedium?.copyWith(color: c.primary),
-                      ),
-                      const Spacer(),
-                      ElevatedButton.icon(
-                        onPressed: onTap,
-                        icon: const Icon(Icons.card_giftcard, size: 14),
-                        label: const Text('Get it'),
-                        style: ElevatedButton.styleFrom(
-                          minimumSize: const Size(0, 34),
-                          padding: const EdgeInsets.symmetric(horizontal: 12),
-                          textStyle: const TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Mystery Book', style: text.titleMedium),
+                    const SizedBox(height: 6),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
+                      children: [
+                        TagChip(pick.genre),
+                        TagChip('Age ${pick.ageRating}'),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      pick.teaser,
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
+                      style: text.bodySmall,
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 12,
+                      runSpacing: 6,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Text(
+                          pick.priceLabel,
+                          style: text.titleMedium?.copyWith(color: c.primary),
+                        ),
+                        ElevatedButton.icon(
+                          onPressed: inCart
+                              ? null
+                              : () => addSecretToCart(context, pick),
+                          icon: Icon(
+                            inCart ? Icons.check : Icons.shopping_cart_outlined,
+                            size: 14,
+                          ),
+                          label: Text(inCart ? 'In cart' : 'Add'),
+                          style: ElevatedButton.styleFrom(
+                            minimumSize: const Size(0, 34),
+                            padding:
+                                const EdgeInsets.symmetric(horizontal: 12),
+                            textStyle: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
                         ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      'The title is revealed after purchase. '
+                      'Pull down to see another one.',
+                      style: text.bodySmall?.copyWith(
+                        fontSize: 11,
+                        color: c.muted,
                       ),
-                    ],
-                  ),
-                ],
+                    ),
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

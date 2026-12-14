@@ -6,8 +6,12 @@ import 'providers/books_provider.dart';
 import 'providers/cart_provider.dart';
 import 'providers/favorites_provider.dart';
 import 'providers/nav_provider.dart';
+import 'providers/orders_provider.dart';
 import 'providers/pending_provider.dart';
+import 'providers/recommendations_provider.dart';
 import 'providers/reviews_provider.dart';
+import 'providers/secret_book_provider.dart';
+import 'providers/settings_provider.dart';
 import 'providers/theme_provider.dart';
 import 'screens/main_shell.dart';
 import 'services/api_service.dart';
@@ -18,7 +22,7 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   final storage = await StorageService.create();
-  final auth = await AuthProvider.create();
+  final auth = await AuthProvider.create(storage);
   final api = ApiService();
 
   runApp(
@@ -33,6 +37,17 @@ Future<void> main() async {
         ChangeNotifierProvider(create: (_) => FavoritesProvider(storage)),
         ChangeNotifierProvider(create: (_) => PendingProvider(storage)),
         ChangeNotifierProvider(create: (_) => ReviewsProvider(storage)),
+        ChangeNotifierProvider(create: (_) => SettingsProvider(storage)),
+        ChangeNotifierProvider(create: (_) => SecretBookProvider()),
+        ChangeNotifierProvider(create: (_) => OrdersProvider(storage, api)),
+        ChangeNotifierProxyProvider<FavoritesProvider,
+            RecommendationsProvider>(
+          create: (_) => RecommendationsProvider(api),
+          update: (_, favorites, recommendations) {
+            recommendations!.update(favorites.books);
+            return recommendations;
+          },
+        ),
       ],
       child: const NextChapterApp(),
     ),

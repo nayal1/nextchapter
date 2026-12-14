@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import '../models/book.dart';
 import '../models/cart_item.dart';
+import '../models/secret_pick.dart';
 import '../services/storage_service.dart';
 
 class CartProvider extends ChangeNotifier {
@@ -17,32 +18,46 @@ class CartProvider extends ChangeNotifier {
   List<CartItem> get items => List.unmodifiable(_items);
   int get count => _items.length;
 
-  int get selectedCount => _items.where((item) => item.selected).length;
+  List<CartItem> get selectedItems =>
+      _items.where((item) => item.selected).toList();
+  int get selectedCount => selectedItems.length;
   bool get allSelected =>
       _items.isNotEmpty && _items.every((item) => item.selected);
 
-  double get selectedTotal => _items
-      .where((item) => item.selected)
-      .fold(0.0, (sum, item) => sum + item.book.price);
+  double get selectedTotal =>
+      selectedItems.fold(0.0, (sum, item) => sum + item.price);
 
-  bool contains(String bookId) => _items.any((i) => i.book.id == bookId);
-  int indexOf(String bookId) =>
-      _items.indexWhere((item) => item.book.id == bookId);
+  bool contains(String id) => _items.any((item) => item.id == id);
+  int indexOf(String id) => _items.indexWhere((item) => item.id == id);
 
   bool add(Book book) {
     if (contains(book.id)) return false;
-    _items.insert(0, CartItem(book: book));
+    _items.insert(0, CartItem.fromBook(book));
     _changed();
     return true;
   }
 
-  void remove(String bookId) {
-    _items.removeWhere((item) => item.book.id == bookId);
+  bool addSecret(SecretPick pick) {
+    final item = CartItem.fromSecret(pick);
+    if (contains(item.id)) return false;
+    _items.insert(0, item);
+    _changed();
+    return true;
+  }
+
+  void remove(String id) {
+    _items.removeWhere((item) => item.id == id);
+    _changed();
+  }
+
+  void removeMany(Iterable<String> ids) {
+    final toRemove = ids.toSet();
+    _items.removeWhere((item) => toRemove.contains(item.id));
     _changed();
   }
 
   void restore(CartItem item, int index) {
-    if (contains(item.book.id)) return;
+    if (contains(item.id)) return;
     final at = index < 0
         ? 0
         : (index > _items.length ? _items.length : index);
@@ -50,8 +65,8 @@ class CartProvider extends ChangeNotifier {
     _changed();
   }
 
-  void toggleSelected(String bookId) {
-    final index = indexOf(bookId);
+  void toggleSelected(String id) {
+    final index = indexOf(id);
     if (index == -1) return;
     _items[index].selected = !_items[index].selected;
     _changed();

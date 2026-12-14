@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../data/secret_books.dart';
 import '../models/book.dart';
+import '../providers/auth_provider.dart';
 import '../providers/books_provider.dart';
-import '../providers/theme_provider.dart';
+import '../providers/recommendations_provider.dart';
+import '../providers/secret_book_provider.dart';
+import '../providers/settings_provider.dart';
 import '../theme/app_theme.dart';
 import '../utils/navigation.dart';
 import '../utils/snackbars.dart';
@@ -19,6 +21,8 @@ class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
 
   Future<void> _refresh(BuildContext context) async {
+    context.read<SecretBookProvider>().shuffle();
+
     final ok = await context.read<BooksProvider>().loadHome(silent: true);
     if (!ok && context.mounted) {
       showAppSnackBar(context, "Couldn't refresh. Showing saved results.");
@@ -28,7 +32,6 @@ class HomeScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final books = context.watch<BooksProvider>();
-    final isDark = context.watch<ThemeProvider>().isDark;
 
     final Widget body = switch (books.status) {
       LoadStatus.loading => const Center(child: CircularProgressIndicator()),
@@ -45,16 +48,7 @@ class HomeScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text('NextChapter'),
-        actions: [
-          IconButton(
-            tooltip: isDark ? 'Light theme' : 'Dark theme',
-            onPressed: () => context.read<ThemeProvider>().toggle(),
-            icon: Icon(
-              isDark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
-            ),
-          ),
-          const ProfileAvatar(),
-        ],
+        actions: const [ProfileAvatar()],
       ),
       body: body,
     );
@@ -63,7 +57,20 @@ class HomeScreen extends StatelessWidget {
   Widget _buildFeed(BuildContext context, BooksProvider books) {
     final c = AppColors.of(context);
     final text = Theme.of(context).textTheme;
-    final recommended = books.recommended.take(8).toList();
+
+    final loggedIn = context.watch<AuthProvider>().isLoggedIn;
+    final personalizedOn = context.watch<SettingsProvider>().personalized;
+    final recommendations = context.watch<RecommendationsProvider>();
+    final secretPick = context.watch<SecretBookProvider>().current;
+
+    final usePersonal =
+        loggedIn && personalizedOn && recommendations.books.isNotEmpty;
+    final recommended = usePersonal
+        ? recommendations.books
+        : books.recommended.take(8).toList();
+    final recommendedSubtitle = usePersonal
+        ? 'Because you liked ${recommendations.basedOn.join(' & ')}'
+        : 'Based on your reading taste';
 
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
@@ -90,9 +97,9 @@ class HomeScreen extends StatelessWidget {
         _buildGenreChips(context, books),
         const SizedBox(height: 24),
 
-        const SectionHeader(
+        SectionHeader(
           title: 'Recommended for you',
-          subtitle: 'Based on your reading taste',
+          subtitle: recommendedSubtitle,
         ),
         if (recommended.isEmpty)
           Text('No books found', style: text.bodySmall)
@@ -120,10 +127,7 @@ class HomeScreen extends StatelessWidget {
           title: 'Secret Book',
           subtitle: 'Choose the mood, not the title',
         ),
-        SecretBookBanner(
-          secretBook: mockSecretBook,
-          onTap: () => showAppSnackBar(context, 'Secret books are coming soon'),
-        ),
+        SecretBookBanner(pick: secretPick),
         const SizedBox(height: 28),
 
         const SectionHeader(title: 'Top Selling'),
