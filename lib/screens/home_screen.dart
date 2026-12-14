@@ -6,40 +6,27 @@ import '../models/book.dart';
 import '../providers/books_provider.dart';
 import '../providers/theme_provider.dart';
 import '../theme/app_theme.dart';
+import '../utils/navigation.dart';
+import '../utils/snackbars.dart';
 import '../widgets/book_card.dart';
 import '../widgets/book_cover_tile.dart';
 import '../widgets/error_view.dart';
+import '../widgets/profile_avatar.dart';
 import '../widgets/secret_book_banner.dart';
 import '../widgets/section_header.dart';
-import 'book_detail_screen.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
 
-  void _openBook(BuildContext context, Book book, String heroTag) {
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => BookDetailScreen(book: book, heroTag: heroTag),
-      ),
-    );
-  }
-
-  void _showMessage(BuildContext context, String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
-  }
-
   Future<void> _refresh(BuildContext context) async {
     final ok = await context.read<BooksProvider>().loadHome(silent: true);
     if (!ok && context.mounted) {
-      _showMessage(context, "Couldn't refresh. Showing saved results.");
+      showAppSnackBar(context, "Couldn't refresh. Showing saved results.");
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final c = AppColors.of(context);
     final books = context.watch<BooksProvider>();
     final isDark = context.watch<ThemeProvider>().isDark;
 
@@ -66,20 +53,7 @@ class HomeScreen extends StatelessWidget {
               isDark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.only(left: 4, right: 16),
-            child: GestureDetector(
-              onTap: () => _showMessage(context, 'Account is coming soon'),
-              child: CircleAvatar(
-                radius: 16,
-                backgroundColor: c.primary,
-                child: Text(
-                  'JD',
-                  style: TextStyle(color: c.onPrimary, fontSize: 12),
-                ),
-              ),
-            ),
-          ),
+          const ProfileAvatar(),
         ],
       ),
       body: body,
@@ -97,7 +71,7 @@ class HomeScreen extends StatelessWidget {
       children: [
         TextField(
           textInputAction: TextInputAction.search,
-          onSubmitted: (_) => _showMessage(context, 'Search is coming soon'),
+          onSubmitted: (_) => showAppSnackBar(context, 'Search is coming soon'),
           style: text.bodyMedium,
           decoration: InputDecoration(
             hintText: 'Search books, authors, genres...',
@@ -135,7 +109,7 @@ class HomeScreen extends StatelessWidget {
                 return BookCoverTile(
                   book: book,
                   heroTag: tag,
-                  onTap: () => _openBook(context, book, tag),
+                  onTap: () => openBook(context, book, tag),
                 );
               },
             ),
@@ -148,7 +122,7 @@ class HomeScreen extends StatelessWidget {
         ),
         SecretBookBanner(
           secretBook: mockSecretBook,
-          onTap: () => _showMessage(context, 'Secret books are coming soon'),
+          onTap: () => showAppSnackBar(context, 'Secret books are coming soon'),
         ),
         const SizedBox(height: 28),
 
@@ -245,7 +219,7 @@ class HomeScreen extends StatelessWidget {
             child: BookCard(
               book: book,
               heroTag: '$prefix-${book.id}',
-              onTap: () => _openBook(context, book, '$prefix-${book.id}'),
+              onTap: () => openBook(context, book, '$prefix-${book.id}'),
             ),
           ),
       ],

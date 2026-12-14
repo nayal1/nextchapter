@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import '../models/book.dart';
+import '../models/work_details.dart';
 
 class ApiException implements Exception {
   const ApiException(this.message, {this.statusCode});
@@ -46,6 +47,15 @@ class ApiService {
     }
   }
 
+  Future<WorkDetails> fetchWorkDetails(String workId) async {
+    final json = await _getJson(Uri.https(_host, '/works/$workId.json'));
+    try {
+      return WorkDetails.fromJson(json);
+    } catch (_) {
+      throw const ApiException('Unexpected response from the server.');
+    }
+  }
+
   Future<List<Book>> _search(String query, int limit, String? sort) async {
     final uri = Uri.https(_host, '/search.json', {
       'q': query,
@@ -64,6 +74,7 @@ class ApiService {
       for (final doc in docs) {
         if (doc is Map<String, dynamic>) {
           final book = Book.fromSearchJson(doc);
+          // Книги без обложки или без id в каталоге не показываем.
           if (book.coverId != null && book.id.isNotEmpty) {
             books.add(book);
           }
@@ -94,7 +105,6 @@ class ApiService {
       final decoded = jsonDecode(utf8.decode(response.bodyBytes));
       if (decoded is Map<String, dynamic>) return decoded;
     } catch (_) {
-      // падаем ниже с понятным сообщением
     }
     throw const ApiException('Unexpected response from the server.');
   }

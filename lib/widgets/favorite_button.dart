@@ -1,34 +1,21 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
+import '../models/book.dart';
+import '../providers/favorites_provider.dart';
 import '../theme/app_theme.dart';
+import '../utils/book_actions.dart';
 
-class FavoriteButton extends StatefulWidget {
-  const FavoriteButton({
-    super.key,
-    this.initialValue = false,
-    this.onChanged,
-    this.size = 22,
-  });
+class FavoriteButton extends StatelessWidget {
+  const FavoriteButton({super.key, required this.book, this.size = 22});
 
-  final bool initialValue;
-  final ValueChanged<bool>? onChanged;
+  final Book book;
   final double size;
-
-  @override
-  State<FavoriteButton> createState() => _FavoriteButtonState();
-}
-
-class _FavoriteButtonState extends State<FavoriteButton> {
-  late bool _isFavorite = widget.initialValue;
-
-  void _toggle() {
-    setState(() => _isFavorite = !_isFavorite);
-    widget.onChanged?.call(_isFavorite);
-  }
 
   @override
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
+    final isFavorite = context.watch<FavoritesProvider>().contains(book.id);
 
     return Material(
       color: c.surface,
@@ -38,7 +25,7 @@ class _FavoriteButtonState extends State<FavoriteButton> {
       shape: const CircleBorder(),
       child: InkWell(
         customBorder: const CircleBorder(),
-        onTap: _toggle,
+        onTap: () => toggleFavorite(context, book),
         child: Padding(
           padding: const EdgeInsets.all(8),
           child: AnimatedSwitcher(
@@ -46,10 +33,10 @@ class _FavoriteButtonState extends State<FavoriteButton> {
             transitionBuilder: (child, animation) =>
                 ScaleTransition(scale: animation, child: child),
             child: Icon(
-              _isFavorite ? Icons.favorite : Icons.favorite_border,
-              key: ValueKey(_isFavorite),
-              size: widget.size,
-              color: _isFavorite ? c.heart : c.primary,
+              isFavorite ? Icons.favorite : Icons.favorite_border,
+              key: ValueKey(isFavorite),
+              size: size,
+              color: isFavorite ? c.heart : c.primary,
             ),
           ),
         ),

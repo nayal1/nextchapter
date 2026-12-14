@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../models/book.dart';
 import '../theme/app_theme.dart';
+import '../utils/book_actions.dart';
 import 'book_cover.dart';
 
 class BookCard extends StatelessWidget {
@@ -94,7 +95,7 @@ class BookCard extends StatelessWidget {
                                 ),
                         ),
                         ElevatedButton.icon(
-                          onPressed: () => _addToCart(context),
+                          onPressed: () => addToCart(context, book),
                           icon: const Icon(
                             Icons.shopping_cart_outlined,
                             size: 14,
@@ -120,11 +121,5 @@ class BookCard extends StatelessWidget {
         ),
       ),
     );
-  }
-
-  void _addToCart(BuildContext context) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(const SnackBar(content: Text('Cart is coming soon')));
   }
 }

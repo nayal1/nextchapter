@@ -1,13 +1,23 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../models/book.dart';
+import '../models/work_details.dart';
+import '../providers/books_provider.dart';
+import '../providers/cart_provider.dart';
+import '../providers/pending_provider.dart';
+import '../services/api_service.dart';
 import '../theme/app_theme.dart';
+import '../utils/book_actions.dart';
+import '../utils/navigation.dart';
+import '../utils/snackbars.dart';
 import '../widgets/app_bottom_nav.dart';
-import '../widgets/book_cover.dart';
-import '../widgets/favorite_button.dart';
+import '../widgets/book_gallery.dart';
+import '../widgets/profile_avatar.dart';
+import '../widgets/reviews_section.dart';
 import '../widgets/tag_chip.dart';
 
-class BookDetailScreen extends StatelessWidget {
+class BookDetailScreen extends StatefulWidget {
   const BookDetailScreen({
     super.key,
     required this.book,
@@ -15,34 +25,67 @@ class BookDetailScreen extends StatelessWidget {
   });
 
   final Book book;
-  final String heroTag; 
+  final String heroTag;
 
-  void _showMessage(BuildContext context, String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
+  @override
+  State<BookDetailScreen> createState() => _BookDetailScreenState();
+}
+
+class _BookDetailScreenState extends State<BookDetailScreen> {
+  late Future<WorkDetails> _detailsFuture;
+
+  Book get book => widget.book;
+
+  @override
+  void initState() {
+    super.initState();
+    _detailsFuture = _loadDetails();
   }
+
+  Future<WorkDetails> _loadDetails() =>
+      context.read<BooksProvider>().getDetails(book.id);
+
+  void _retry() => setState(() => _detailsFuture = _loadDetails());
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('NextChapter')),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            _buildHeader(context),
-            const SizedBox(height: 24),
-            _buildDetailsCard(context),
-          ],
-        ),
+      appBar: AppBar(
+        title: const Text('NextChapter'),
+        actions: const [ProfileAvatar()],
+      ),
+      body: FutureBuilder<WorkDetails>(
+        future: _detailsFuture,
+        builder: (context, snapshot) {
+          return SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _buildHeader(context, snapshot),
+                const SizedBox(height: 24),
+                _buildDetailsCard(context),
+                const SizedBox(height: 28),
+                ReviewsSection(bookId: book.id),
+              ],
+            ),
+          );
+        },
       ),
       bottomNavigationBar: const AppBottomNav(),
     );
   }
 
-  Widget _buildHeader(BuildContext context) {
+  Widget _buildHeader(
+    BuildContext context,
+    AsyncSnapshot<WorkDetails> snapshot,
+  ) {
+    final gallery = BookGallery(
+      book: book,
+      coverIds: snapshot.data?.coverIds ?? const [],
+      heroTag: widget.heroTag,
+    );
+
     return LayoutBuilder(
       builder: (context, constraints) {
         final isWide = constraints.maxWidth >= 600;
@@ -51,9 +94,9 @@ class BookDetailScreen extends StatelessWidget {
           return Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              SizedBox(width: 240, child: _buildCover(context)),
+              SizedBox(width: 240, child: gallery),
               const SizedBox(width: 24),
-              Expanded(child: _buildInfo(context)),
+              Expanded(child: _buildInfo(context, snapshot)),
             ],
           );
         }
@@ -61,62 +104,21 @@ class BookDetailScreen extends StatelessWidget {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Center(child: SizedBox(width: 220, child: _buildCover(context))),
+            Center(child: SizedBox(width: 220, child: gallery)),
             const SizedBox(height: 20),
-            _buildInfo(context),
+            _buildInfo(context, snapshot),
           ],
         );
       },
     );
   }
 
-  Widget _buildCover(BuildContext context) {
-    final c = AppColors.of(context);
-
-    return Stack(
-      children: [
-        AspectRatio(
-          aspectRatio: 2 / 3,
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(12),
-              boxShadow: [
-                BoxShadow(
-                  color: c.shadow,
-                  blurRadius: 16,
-                  offset: const Offset(0, 8),
-                ),
-              ],
-            ),
-            child: Hero(
-              tag: heroTag,
-              child: BookCover(url: book.coverUrl),
-            ),
-          ),
-        ),
-        Positioned(
-          top: 10,
-          right: 10,
-          child: FavoriteButton(
-            onChanged: (isFavorite) => _showMessage(
-              context,
-              isFavorite ? 'Added to favorites' : 'Removed from favorites',
-            ),
-          ),
-        ),
-        if (book.hasRating)
-          Positioned(
-            left: 10,
-            bottom: 10,
-            child: _RatingBadge(label: book.ratingLabel),
-          ),
-      ],
-    );
-  }
-
-  Widget _buildInfo(BuildContext context) {
+  Widget _buildInfo(BuildContext context, AsyncSnapshot<WorkDetails> snapshot) {
     final text = Theme.of(context).textTheme;
     final c = AppColors.of(context);
+
+    final inCart = context.watch<CartProvider>().contains(book.id);
+    final isSaved = context.watch<PendingProvider>().contains(book.id);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -146,7 +148,7 @@ class BookDetailScreen extends StatelessWidget {
           children: [for (final genre in book.genres) TagChip(genre)],
         ),
         const SizedBox(height: 16),
-        Text(book.teaser, style: text.bodyMedium),
+        _buildDescription(context, snapshot),
         const SizedBox(height: 16),
         Text(
           book.priceLabel,
@@ -156,19 +158,27 @@ class BookDetailScreen extends StatelessWidget {
         Row(
           children: [
             OutlinedButton(
-              onPressed: () => _showMessage(context, 'Pending is coming soon'),
+              onPressed: () => toggleSaved(context, book),
               style: OutlinedButton.styleFrom(
                 minimumSize: const Size(48, 48),
                 padding: EdgeInsets.zero,
               ),
-              child: Icon(Icons.bookmark_border, color: c.primary),
+              child: Icon(
+                isSaved ? Icons.bookmark : Icons.bookmark_border,
+                color: c.primary,
+              ),
             ),
             const SizedBox(width: 12),
             Expanded(
               child: ElevatedButton.icon(
-                onPressed: () => _showMessage(context, 'Cart is coming soon'),
-                icon: const Icon(Icons.shopping_cart_outlined, size: 18),
-                label: const Text('Add to Cart'),
+                onPressed: inCart
+                    ? () => goToTab(context, 4)
+                    : () => addToCart(context, book),
+                icon: Icon(
+                  inCart ? Icons.check : Icons.shopping_cart_outlined,
+                  size: 18,
+                ),
+                label: Text(inCart ? 'In cart · View' : 'Add to Cart'),
                 style: ElevatedButton.styleFrom(
                   minimumSize: const Size(0, 48),
                 ),
@@ -176,7 +186,63 @@ class BookDetailScreen extends StatelessWidget {
             ),
           ],
         ),
+        const SizedBox(height: 12),
+        OutlinedButton(
+          onPressed: () => showAppSnackBar(context, 'Preview is coming soon'),
+          style: OutlinedButton.styleFrom(minimumSize: const Size(0, 44)),
+          child: const Text('Read Preview'),
+        ),
       ],
+    );
+  }
+
+  Widget _buildDescription(
+    BuildContext context,
+    AsyncSnapshot<WorkDetails> snapshot,
+  ) {
+    final text = Theme.of(context).textTheme;
+    final c = AppColors.of(context);
+
+    if (snapshot.connectionState != ConnectionState.done) {
+      return Row(
+        children: [
+          const SizedBox(
+            width: 16,
+            height: 16,
+            child: CircularProgressIndicator(strokeWidth: 2),
+          ),
+          const SizedBox(width: 10),
+          Text('Loading description...', style: text.bodySmall),
+        ],
+      );
+    }
+
+    if (snapshot.hasError) {
+      final error = snapshot.error;
+      final message =
+          error is ApiException ? error.message : 'Could not load details.';
+
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(book.teaser, style: text.bodyMedium),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Icon(Icons.cloud_off_outlined, size: 16, color: c.muted),
+              const SizedBox(width: 6),
+              Expanded(child: Text(message, style: text.bodySmall)),
+              TextButton(onPressed: _retry, child: const Text('Retry')),
+            ],
+          ),
+        ],
+      );
+    }
+
+    final description = snapshot.data?.description ?? '';
+    return Text(
+      description.isNotEmpty ? description : book.teaser,
+      style: text.bodyMedium,
     );
   }
 
@@ -211,38 +277,6 @@ class BookDetailScreen extends StatelessWidget {
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _RatingBadge extends StatelessWidget {
-  const _RatingBadge({required this.label});
-
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = AppColors.of(context);
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-      decoration: BoxDecoration(
-        color: c.surface.withValues(alpha: 0.92),
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(Icons.star_rounded, size: 16, color: c.star),
-          const SizedBox(width: 4),
-          Text(
-            label,
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  fontSize: 13,
-                ),
-          ),
-        ],
       ),
     );
   }

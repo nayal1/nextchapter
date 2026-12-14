@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../models/book.dart';
+import '../models/work_details.dart';
 import '../services/api_service.dart';
 
 enum LoadStatus { loading, success, error }
@@ -60,6 +61,8 @@ class BooksProvider extends ChangeNotifier {
   String _topError = '';
   List<Book> _topBooks = [];
 
+  final Map<String, WorkDetails> _detailsCache = {};
+
   LoadStatus get status => _status;
   String get errorMessage => _errorMessage;
   List<Book> get recommended => _recommended;
@@ -72,7 +75,17 @@ class BooksProvider extends ChangeNotifier {
   String get topError => _topError;
   List<Book> get topBooks => _topBooks;
 
-  String _queryFor(String genre) => _genreQueries[genre] ?? _genreQueries['All']!;
+  String _queryFor(String genre) =>
+      _genreQueries[genre] ?? _genreQueries['All']!;
+
+  Future<WorkDetails> getDetails(String bookId) async {
+    final cached = _detailsCache[bookId];
+    if (cached != null) return cached;
+
+    final details = await _api.fetchWorkDetails(bookId);
+    _detailsCache[bookId] = details;
+    return details;
+  }
 
   Future<bool> loadHome({bool silent = false}) async {
     if (!silent) {
@@ -83,14 +96,14 @@ class BooksProvider extends ChangeNotifier {
     }
 
     try {
-      final top =
-          await _api.searchBooks(_queryFor(_genre), limit: _limit, sort: _popular);
+      final top = await _api.searchBooks(_queryFor(_genre),
+          limit: _limit, sort: _popular);
       final recommended = await _api.searchBooks(_recommendedQuery,
           limit: _limit, sort: _wanted);
       final fiction =
           await _api.searchBooks(_fictionQuery, limit: _limit, sort: _popular);
-      final business =
-          await _api.searchBooks(_businessQuery, limit: _limit, sort: _popular);
+      final business = await _api.searchBooks(_businessQuery,
+          limit: _limit, sort: _popular);
       final fantasy =
           await _api.searchBooks(_fantasyQuery, limit: _limit, sort: _popular);
 
@@ -106,7 +119,6 @@ class BooksProvider extends ChangeNotifier {
       notifyListeners();
       return true;
     } on ApiException catch (e) {
-      // При тихом обновлении оставляем на экране старые данные.
       final keepOldData = silent && _status == LoadStatus.success;
       if (!keepOldData) {
         _status = LoadStatus.error;
@@ -137,7 +149,6 @@ class BooksProvider extends ChangeNotifier {
         limit: _limit,
         sort: _popular,
       );
-
       if (requested != _genre) return;
       _topBooks = books;
       _topStatus = LoadStatus.success;

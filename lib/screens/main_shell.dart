@@ -3,7 +3,10 @@ import 'package:provider/provider.dart';
 
 import '../providers/nav_provider.dart';
 import '../widgets/app_bottom_nav.dart';
+import 'cart_screen.dart';
+import 'favorites_screen.dart';
 import 'home_screen.dart';
+import 'pending_screen.dart';
 import 'placeholder_screen.dart';
 
 class MainShell extends StatelessWidget {
@@ -18,26 +21,14 @@ class MainShell extends StatelessWidget {
         index: index,
         children: const [
           HomeScreen(),
-          PlaceholderScreen(
-            title: 'Pending',
-            icon: Icons.bookmark_border,
-            message: 'Books you save for later will appear here.',
-          ),
-          PlaceholderScreen(
-            title: 'Favorites',
-            icon: Icons.favorite_border,
-            message: 'Your favorite books will appear here.',
-          ),
+          PendingScreen(),
+          FavoritesScreen(),
           PlaceholderScreen(
             title: 'Clubs',
             icon: Icons.groups_outlined,
             message: 'Book clubs are coming soon.',
           ),
-          PlaceholderScreen(
-            title: 'Cart',
-            icon: Icons.shopping_cart_outlined,
-            message: 'Your cart is empty.',
-          ),
+          CartScreen(),
         ],
       ),
       bottomNavigationBar: const AppBottomNav(),

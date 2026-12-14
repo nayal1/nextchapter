@@ -1,14 +1,21 @@
 import 'dart:async';
 
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
 import '../utils/image_proxy.dart';
 
 class BookCover extends StatefulWidget {
-  const BookCover({super.key, required this.url, this.radius = 12});
+  const BookCover({
+    super.key,
+    required this.url,
+    this.previewUrl,
+    this.radius = 12,
+  });
 
   final String? url;
+  final String? previewUrl;
   final double radius;
 
   @override
@@ -63,28 +70,28 @@ class _BookCoverState extends State<BookCover> {
     }
 
     final shownUrl = _attempt.isEven ? proxiedImageUrl(url) : url;
+    final preview = widget.previewUrl;
 
     return ClipRRect(
       borderRadius: BorderRadius.circular(widget.radius),
-      child: Image.network(
-        shownUrl,
+      child: CachedNetworkImage(
         key: ValueKey('$shownUrl-$_attempt'),
+        imageUrl: shownUrl,
+        cacheKey: url,
         fit: BoxFit.cover,
-        frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
-          if (wasSynchronouslyLoaded) return child;
-          return Stack(
-            fit: StackFit.expand,
-            children: [
-              placeholder,
-              AnimatedOpacity(
-                opacity: frame == null ? 0 : 1,
-                duration: const Duration(milliseconds: 250),
-                child: child,
-              ),
-            ],
+        fadeInDuration: const Duration(milliseconds: 250),
+        placeholder: (context, _) {
+          if (preview == null) return placeholder;
+          return CachedNetworkImage(
+            imageUrl: proxiedImageUrl(preview),
+            cacheKey: preview,
+            fit: BoxFit.cover,
+            fadeInDuration: Duration.zero,
+            placeholder: (context, _) => placeholder,
+            errorWidget: (context, _, error) => placeholder,
           );
         },
-        errorBuilder: (context, error, stackTrace) {
+        errorWidget: (context, _, error) {
           if (_attempt == 0) {
             debugPrint('COVER FAILED: $shownUrl -> $error');
           }
