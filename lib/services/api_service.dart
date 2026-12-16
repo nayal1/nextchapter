@@ -23,6 +23,9 @@ class ApiService {
 
   static const _host = 'openlibrary.org';
 
+  static const _retryableStatuses = {429, 502, 503, 504};
+  static const _maxRetries = 2;
+
   static const _searchFields = 'key,title,author_name,cover_i,'
       'first_publish_year,ratings_average,ratings_count,subject,'
       'number_of_pages_median,first_sentence';
@@ -40,9 +43,9 @@ class ApiService {
     try {
       return await _search(query, limit, sort);
     } on ApiException catch (e) {
-      final sortRejected =
-          sort != null && e.statusCode != null && e.statusCode != 429;
-      if (!sortRejected) rethrow;
+      final code = e.statusCode;
+      final canRetryWithoutSort = sort != null && code != null && code != 429;
+      if (!canRetryWithoutSort) rethrow;
       return _search(query, limit, null);
     }
   }
@@ -74,7 +77,6 @@ class ApiService {
       for (final doc in docs) {
         if (doc is Map<String, dynamic>) {
           final book = Book.fromSearchJson(doc);
-          // Книги без обложки или без id в каталоге не показываем.
           if (book.coverId != null && book.id.isNotEmpty) {
             books.add(book);
           }
@@ -89,8 +91,11 @@ class ApiService {
   Future<Map<String, dynamic>> _getJson(Uri uri) async {
     var response = await _get(uri);
 
-    if (response.statusCode == 429) {
-      await Future<void>.delayed(const Duration(seconds: 1));
+    var attempt = 0;
+    while (_retryableStatuses.contains(response.statusCode) &&
+        attempt < _maxRetries) {
+      attempt++;
+      await Future<void>.delayed(Duration(seconds: attempt));
       response = await _get(uri);
     }
 

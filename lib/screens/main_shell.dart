@@ -4,10 +4,10 @@ import 'package:provider/provider.dart';
 import '../providers/nav_provider.dart';
 import '../widgets/app_bottom_nav.dart';
 import 'cart_screen.dart';
+import 'clubs_screen.dart';
 import 'favorites_screen.dart';
 import 'home_screen.dart';
 import 'pending_screen.dart';
-import 'placeholder_screen.dart';
 
 class MainShell extends StatelessWidget {
   const MainShell({super.key});
@@ -23,11 +23,7 @@ class MainShell extends StatelessWidget {
           HomeScreen(),
           PendingScreen(),
           FavoritesScreen(),
-          PlaceholderScreen(
-            title: 'Clubs',
-            icon: Icons.groups_outlined,
-            message: 'Book clubs are coming soon.',
-          ),
+          ClubsScreen(),
           CartScreen(),
         ],
       ),

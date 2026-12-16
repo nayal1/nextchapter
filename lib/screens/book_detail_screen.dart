@@ -14,6 +14,7 @@ import '../widgets/app_bottom_nav.dart';
 import '../widgets/book_gallery.dart';
 import '../widgets/profile_avatar.dart';
 import '../widgets/reviews_section.dart';
+import '../widgets/similar_books_section.dart';
 import '../widgets/tag_chip.dart';
 import 'preview_screen.dart';
 
@@ -65,6 +66,8 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
                 _buildHeader(context, snapshot),
                 const SizedBox(height: 24),
                 _buildDetailsCard(context),
+                const SizedBox(height: 28),
+                SimilarBooksSection(book: book),
                 const SizedBox(height: 28),
                 ReviewsSection(bookId: book.id),
               ],

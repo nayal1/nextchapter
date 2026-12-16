@@ -95,38 +95,58 @@ class BooksProvider extends ChangeNotifier {
       notifyListeners();
     }
 
-    try {
-      final top = await _api.searchBooks(_queryFor(_genre),
-          limit: _limit, sort: _popular);
-      final recommended = await _api.searchBooks(_recommendedQuery,
-          limit: _limit, sort: _wanted);
-      final fiction =
-          await _api.searchBooks(_fictionQuery, limit: _limit, sort: _popular);
-      final business = await _api.searchBooks(_businessQuery,
-          limit: _limit, sort: _popular);
-      final fantasy =
-          await _api.searchBooks(_fantasyQuery, limit: _limit, sort: _popular);
+    String? firstError;
 
-      _topBooks = top;
-      _recommended = recommended;
-      _fiction = fiction;
-      _business = business;
-      _fantasy = fantasy;
+    Future<List<Book>?> fetch(String query, String sort) async {
+      try {
+        return await _api.searchBooks(query, limit: _limit, sort: sort);
+      } on ApiException catch (e) {
+        firstError ??= e.message;
+        return null;
+      }
+    }
 
-      _status = LoadStatus.success;
-      _topStatus = LoadStatus.success;
-      _topError = '';
-      notifyListeners();
-      return true;
-    } on ApiException catch (e) {
+    final top = await fetch(_queryFor(_genre), _popular);
+    final recommended = await fetch(_recommendedQuery, _wanted);
+    final fiction = await fetch(_fictionQuery, _popular);
+    final business = await fetch(_businessQuery, _popular);
+    final fantasy = await fetch(_fantasyQuery, _popular);
+
+    final allFailed = top == null &&
+        recommended == null &&
+        fiction == null &&
+        business == null &&
+        fantasy == null;
+
+    if (allFailed) {
       final keepOldData = silent && _status == LoadStatus.success;
       if (!keepOldData) {
         _status = LoadStatus.error;
-        _errorMessage = e.message;
+        _errorMessage = firstError ?? 'Something went wrong.';
       }
       notifyListeners();
       return false;
     }
+
+    _recommended = recommended ?? _recommended;
+    _fiction = fiction ?? _fiction;
+    _business = business ?? _business;
+    _fantasy = fantasy ?? _fantasy;
+
+    if (top != null) {
+      _topBooks = top;
+      _topStatus = LoadStatus.success;
+      _topError = '';
+    } else if (_topBooks.isEmpty) {
+      _topStatus = LoadStatus.error;
+      _topError = firstError ?? 'Something went wrong.';
+    } else {
+      _topStatus = LoadStatus.success;
+    }
+
+    _status = LoadStatus.success;
+    notifyListeners();
+    return firstError == null;
   }
 
   Future<void> selectGenre(String genre) async {

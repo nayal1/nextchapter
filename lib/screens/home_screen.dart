@@ -16,6 +16,7 @@ import '../widgets/error_view.dart';
 import '../widgets/profile_avatar.dart';
 import '../widgets/secret_book_banner.dart';
 import '../widgets/section_header.dart';
+import 'search_screen.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
@@ -77,8 +78,10 @@ class HomeScreen extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
       children: [
         TextField(
-          textInputAction: TextInputAction.search,
-          onSubmitted: (_) => showAppSnackBar(context, 'Search is coming soon'),
+          readOnly: true,
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const SearchScreen()),
+          ),
           style: text.bodyMedium,
           decoration: InputDecoration(
             hintText: 'Search books, authors, genres...',

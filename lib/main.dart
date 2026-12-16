@@ -4,12 +4,14 @@ import 'package:provider/provider.dart';
 import 'providers/auth_provider.dart';
 import 'providers/books_provider.dart';
 import 'providers/cart_provider.dart';
+import 'providers/clubs_provider.dart';
 import 'providers/favorites_provider.dart';
 import 'providers/nav_provider.dart';
 import 'providers/orders_provider.dart';
 import 'providers/pending_provider.dart';
 import 'providers/recommendations_provider.dart';
 import 'providers/reviews_provider.dart';
+import 'providers/search_provider.dart';
 import 'providers/secret_book_provider.dart';
 import 'providers/settings_provider.dart';
 import 'providers/theme_provider.dart';
@@ -29,6 +31,7 @@ Future<void> main() async {
     MultiProvider(
       providers: [
         Provider<StorageService>.value(value: storage),
+        Provider<ApiService>.value(value: api),
         ChangeNotifierProvider<AuthProvider>.value(value: auth),
         ChangeNotifierProvider(create: (_) => ThemeProvider(storage)),
         ChangeNotifierProvider(create: (_) => NavProvider()),
@@ -40,6 +43,8 @@ Future<void> main() async {
         ChangeNotifierProvider(create: (_) => SettingsProvider(storage)),
         ChangeNotifierProvider(create: (_) => SecretBookProvider()),
         ChangeNotifierProvider(create: (_) => OrdersProvider(storage, api)),
+        ChangeNotifierProvider(create: (_) => ClubsProvider(storage)),
+        ChangeNotifierProvider(create: (_) => SearchProvider(api)),
         ChangeNotifierProxyProvider<FavoritesProvider,
             RecommendationsProvider>(
           create: (_) => RecommendationsProvider(api),
