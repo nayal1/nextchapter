@@ -119,22 +119,6 @@ class Book {
       };
 }
 
-class SecretBook {
-  const SecretBook({
-    required this.genre,
-    required this.ageRating,
-    required this.price,
-    required this.teaser,
-  });
-
-  final String genre;
-  final String ageRating;
-  final double price;
-  final String teaser;
-
-  String get priceLabel => '\$${price.toStringAsFixed(2)}';
-}
-
 String _asString(Object? v, String fallback) =>
     v is String && v.isNotEmpty ? v : fallback;
 

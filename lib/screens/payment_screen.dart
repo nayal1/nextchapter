@@ -30,7 +30,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
   bool _paying = false;
 
   double get _total =>
-      widget.items.fold(0.0, (sum, item) => sum + item.price);
+      widget.items.fold(0.0, (sum, item) => sum + item.total);
 
   @override
   void dispose() {
@@ -131,7 +131,9 @@ class _PaymentScreenState extends State<PaymentScreen> {
                           children: [
                             Expanded(
                               child: Text(
-                                item.title,
+                                item.quantity > 1
+                                    ? '${item.title} × ${item.quantity}'
+                                    : item.title,
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
                                 style: text.bodyMedium,
@@ -139,7 +141,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
                             ),
                             const SizedBox(width: 12),
                             Text(
-                              '\$${item.price.toStringAsFixed(2)}',
+                              '\$${item.total.toStringAsFixed(2)}',
                               style: text.bodyMedium,
                             ),
                           ],

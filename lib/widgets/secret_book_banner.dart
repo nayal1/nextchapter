@@ -10,13 +10,50 @@ import 'tag_chip.dart';
 class SecretBookBanner extends StatelessWidget {
   const SecretBookBanner({super.key, required this.pick});
 
-  final SecretPick pick;
+  final SecretPick? pick;
 
   @override
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
     final text = Theme.of(context).textTheme;
-    final inCart = context.watch<CartProvider>().contains('secret-${pick.id}');
+    final cart = context.watch<CartProvider>();
+
+    final current = pick;
+    if (current == null) {
+      return Card(
+        margin: EdgeInsets.zero,
+        color: c.surface,
+        surfaceTintColor: Colors.transparent,
+        elevation: 2,
+        shadowColor: c.shadow,
+        shape: AppTheme.cardShape,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Row(
+            children: [
+              Icon(Icons.auto_awesome, size: 32, color: c.accent),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'You have discovered all secret books!',
+                      style: text.titleMedium,
+                    ),
+                    const SizedBox(height: 2),
+                    Text('New mysteries are coming soon.',
+                        style: text.bodySmall),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    final inCart = cart.contains('secret-${current.id}');
 
     return Card(
       margin: EdgeInsets.zero,
@@ -30,7 +67,7 @@ class SecretBookBanner extends StatelessWidget {
         child: AnimatedSwitcher(
           duration: const Duration(milliseconds: 350),
           child: Row(
-            key: ValueKey(pick.id),
+            key: ValueKey(current.id),
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Container(
@@ -61,13 +98,13 @@ class SecretBookBanner extends StatelessWidget {
                       spacing: 6,
                       runSpacing: 6,
                       children: [
-                        TagChip(pick.genre),
-                        TagChip('Age ${pick.ageRating}'),
+                        TagChip(current.genre),
+                        TagChip('Age ${current.ageRating}'),
                       ],
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      pick.teaser,
+                      current.teaser,
                       maxLines: 3,
                       overflow: TextOverflow.ellipsis,
                       style: text.bodySmall,
@@ -79,13 +116,13 @@ class SecretBookBanner extends StatelessWidget {
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
                         Text(
-                          pick.priceLabel,
+                          current.priceLabel,
                           style: text.titleMedium?.copyWith(color: c.primary),
                         ),
                         ElevatedButton.icon(
                           onPressed: inCart
                               ? null
-                              : () => addSecretToCart(context, pick),
+                              : () => addSecretToCart(context, current),
                           icon: Icon(
                             inCart ? Icons.check : Icons.shopping_cart_outlined,
                             size: 14,

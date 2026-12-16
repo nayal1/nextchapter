@@ -1,3 +1,4 @@
+import '../data/secret_picks.dart';
 import 'book.dart';
 
 class OrderLine {
@@ -5,26 +6,47 @@ class OrderLine {
     required this.title,
     required this.subtitle,
     required this.price,
+    this.quantity = 1,
     this.book,
     this.wasSecret = false,
+    this.secretId,
   });
 
   final String title;
   final String subtitle;
-  final double price;
+  final double price; 
+  final int quantity;
   final Book? book;
   final bool wasSecret;
+  final String? secretId; 
 
+  double get total => price * quantity;
   String get priceLabel => '\$${price.toStringAsFixed(2)}';
+  String get totalLabel => '\$${total.toStringAsFixed(2)}';
 
   factory OrderLine.fromJson(Map<String, dynamic> json) {
     final bookJson = json['book'];
+    final wasSecret = json['wasSecret'] as bool? ?? false;
+    final price = (json['price'] as num).toDouble();
+
+    var secretId = json['secretId'] as String?;
+    if (wasSecret && secretId == null) {
+      for (final pick in secretPicks) {
+        if (pick.price == price) {
+          secretId = pick.id;
+          break;
+        }
+      }
+    }
+
     return OrderLine(
       title: json['title'] as String,
       subtitle: json['subtitle'] as String,
-      price: (json['price'] as num).toDouble(),
+      price: price,
+      quantity: (json['quantity'] as num?)?.toInt() ?? 1,
       book: bookJson is Map<String, dynamic> ? Book.fromJson(bookJson) : null,
-      wasSecret: json['wasSecret'] as bool? ?? false,
+      wasSecret: wasSecret,
+      secretId: secretId,
     );
   }
 
@@ -32,8 +54,10 @@ class OrderLine {
         'title': title,
         'subtitle': subtitle,
         'price': price,
+        'quantity': quantity,
         'book': book?.toJson(),
         'wasSecret': wasSecret,
+        'secretId': secretId,
       };
 }
 
@@ -48,7 +72,7 @@ class Order {
   final DateTime createdAt;
   final List<OrderLine> lines;
 
-  double get total => lines.fold(0.0, (sum, line) => sum + line.price);
+  double get total => lines.fold(0.0, (sum, line) => sum + line.total);
   String get totalLabel => '\$${total.toStringAsFixed(2)}';
 
   static const _months = [

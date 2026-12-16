@@ -12,6 +12,8 @@ class CartProvider extends ChangeNotifier {
 
   static const _key = 'cart';
 
+  static const maxQuantity = 10;
+
   final StorageService _storage;
   List<CartItem> _items = [];
 
@@ -25,7 +27,7 @@ class CartProvider extends ChangeNotifier {
       _items.isNotEmpty && _items.every((item) => item.selected);
 
   double get selectedTotal =>
-      selectedItems.fold(0.0, (sum, item) => sum + item.price);
+      selectedItems.fold(0.0, (sum, item) => sum + item.total);
 
   bool contains(String id) => _items.any((item) => item.id == id);
   int indexOf(String id) => _items.indexWhere((item) => item.id == id);
@@ -43,6 +45,26 @@ class CartProvider extends ChangeNotifier {
     _items.insert(0, item);
     _changed();
     return true;
+  }
+
+  void increment(String id) {
+    final index = indexOf(id);
+    if (index == -1) return;
+
+    final item = _items[index];
+    if (item.isSecret || item.quantity >= maxQuantity) return;
+    item.quantity += 1;
+    _changed();
+  }
+
+  void decrement(String id) {
+    final index = indexOf(id);
+    if (index == -1) return;
+
+    final item = _items[index];
+    if (item.quantity <= 1) return;
+    item.quantity -= 1;
+    _changed();
   }
 
   void remove(String id) {

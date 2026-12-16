@@ -55,6 +55,13 @@ class OrderLineTile extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: text.bodySmall,
                   ),
+                  if (line.quantity > 1) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      '${line.quantity} × ${line.priceLabel}',
+                      style: text.bodySmall,
+                    ),
+                  ],
                   if (line.wasSecret) ...[
                     const SizedBox(height: 4),
                     Row(
@@ -73,7 +80,7 @@ class OrderLineTile extends StatelessWidget {
             ),
             const SizedBox(width: 8),
             Text(
-              line.priceLabel,
+              line.totalLabel,
               style: text.titleMedium?.copyWith(color: c.primary),
             ),
           ],

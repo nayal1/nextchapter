@@ -64,7 +64,7 @@ class ApiService {
       'q': query,
       'fields': _searchFields,
       'limit': '$limit',
-      if (sort != null) 'sort': sort,
+      'sort': ?sort,
     });
 
     final json = await _getJson(uri);

@@ -41,10 +41,16 @@ Future<void> main() async {
         ChangeNotifierProvider(create: (_) => PendingProvider(storage)),
         ChangeNotifierProvider(create: (_) => ReviewsProvider(storage)),
         ChangeNotifierProvider(create: (_) => SettingsProvider(storage)),
-        ChangeNotifierProvider(create: (_) => SecretBookProvider()),
         ChangeNotifierProvider(create: (_) => OrdersProvider(storage, api)),
         ChangeNotifierProvider(create: (_) => ClubsProvider(storage)),
         ChangeNotifierProvider(create: (_) => SearchProvider(api)),
+        ChangeNotifierProxyProvider<OrdersProvider, SecretBookProvider>(
+          create: (_) => SecretBookProvider(),
+          update: (_, orders, secretBook) {
+            secretBook!.updatePurchased(orders.purchasedSecretIds);
+            return secretBook;
+          },
+        ),
         ChangeNotifierProxyProvider<FavoritesProvider,
             RecommendationsProvider>(
           create: (_) => RecommendationsProvider(api),

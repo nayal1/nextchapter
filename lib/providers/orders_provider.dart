@@ -25,14 +25,40 @@ class OrdersProvider extends ChangeNotifier {
   List<Order> get orders => List.unmodifiable(_orders);
   int get count => _orders.length;
 
+  Set<String> get purchasedSecretIds {
+    final ids = <String>{};
+    for (final order in _orders) {
+      for (final line in order.lines) {
+        final id = line.secretId;
+        if (id != null) ids.add(id);
+      }
+    }
+    return ids;
+  }
+
+  Set<String> get ownedBookIds {
+    final ids = <String>{};
+    for (final order in _orders) {
+      for (final line in order.lines) {
+        final book = line.book;
+        if (book != null) ids.add(book.id);
+      }
+    }
+    return ids;
+  }
+
   Future<Order> placeOrder(List<CartItem> items) async {
     final lines = <OrderLine>[];
+    final alreadyOwned = ownedBookIds;
+    final revealedNow = <String>{}; 
 
     for (final item in items) {
       final pick = item.secret;
 
       if (pick != null) {
-        final revealed = await _reveal(pick);
+        final revealed = await _reveal(pick, {...alreadyOwned, ...revealedNow});
+        if (revealed != null) revealedNow.add(revealed.id);
+
         lines.add(
           OrderLine(
             title: revealed?.title ?? 'Secret Book',
@@ -42,6 +68,7 @@ class OrdersProvider extends ChangeNotifier {
             price: pick.price,
             book: revealed,
             wasSecret: true,
+            secretId: pick.id,
           ),
         );
       } else {
@@ -51,6 +78,7 @@ class OrdersProvider extends ChangeNotifier {
             title: book.title,
             subtitle: 'by ${book.author}',
             price: book.price,
+            quantity: item.quantity,
             book: book,
           ),
         );
@@ -73,7 +101,7 @@ class OrdersProvider extends ChangeNotifier {
     return order;
   }
 
-  Future<Book?> _reveal(SecretPick pick) async {
+  Future<Book?> _reveal(SecretPick pick, Set<String> exclude) async {
     try {
       final books = await _api.searchBooks(
         genreQuery(pick.genre),
@@ -81,7 +109,10 @@ class OrdersProvider extends ChangeNotifier {
         sort: 'readinglog',
       );
       if (books.isEmpty) return null;
-      return books[_random.nextInt(books.length)];
+
+      final fresh = books.where((b) => !exclude.contains(b.id)).toList();
+      final pool = fresh.isEmpty ? books : fresh;
+      return pool[_random.nextInt(pool.length)];
     } on ApiException {
       return null;
     }

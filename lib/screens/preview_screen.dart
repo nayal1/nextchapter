@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../models/book.dart';
+import '../providers/cart_provider.dart';
+import '../providers/pending_provider.dart';
 import '../theme/app_theme.dart';
 import '../utils/book_actions.dart';
+import '../utils/navigation.dart';
 import '../widgets/app_bottom_nav.dart';
 
 class PreviewScreen extends StatefulWidget {
@@ -85,6 +89,9 @@ class _PreviewScreenState extends State<PreviewScreen> {
     final text = Theme.of(context).textTheme;
     final book = widget.book;
 
+    final inCart = context.watch<CartProvider>().contains(book.id);
+    final isSaved = context.watch<PendingProvider>().contains(book.id);
+
     return Scaffold(
       appBar: AppBar(title: const Text('Preview')),
       body: Column(
@@ -144,17 +151,45 @@ class _PreviewScreenState extends State<PreviewScreen> {
                                 const SizedBox(height: 4),
                                 Text(
                                   'Sample text for demonstration. '
-                                  'Add the book to your cart to keep reading.',
+                                  'Add the book to your cart or save it '
+                                  'for later.',
                                   style: text.bodySmall,
                                 ),
                                 const SizedBox(height: 12),
-                                ElevatedButton.icon(
-                                  onPressed: () => addToCart(context, book),
-                                  icon: const Icon(
-                                    Icons.shopping_cart_outlined,
-                                    size: 18,
-                                  ),
-                                  label: Text('Add to Cart · ${book.priceLabel}'),
+                                Wrap(
+                                  spacing: 8,
+                                  runSpacing: 8,
+                                  children: [
+                                    ElevatedButton.icon(
+                                      onPressed: inCart
+                                          ? () => goToTab(context, 4)
+                                          : () => addToCart(context, book),
+                                      icon: Icon(
+                                        inCart
+                                            ? Icons.check
+                                            : Icons.shopping_cart_outlined,
+                                        size: 18,
+                                      ),
+                                      label: Text(
+                                        inCart
+                                            ? 'In cart · View'
+                                            : 'Add to Cart · ${book.priceLabel}',
+                                      ),
+                                    ),
+                                    OutlinedButton.icon(
+                                      onPressed: () =>
+                                          toggleSaved(context, book),
+                                      icon: Icon(
+                                        isSaved
+                                            ? Icons.bookmark
+                                            : Icons.bookmark_border,
+                                        size: 18,
+                                      ),
+                                      label: Text(
+                                        isSaved ? 'Saved' : 'Save for later',
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ],
                             ),

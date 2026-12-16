@@ -146,6 +146,7 @@ class _CartItemTile extends StatelessWidget {
       shape: AppTheme.cardShape,
       clipBehavior: Clip.antiAlias,
       child: InkWell(
+        // Секретную книгу открыть нельзя: название скрыто до покупки.
         onTap: book == null ? null : () => openBook(context, book, tag),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(4, 12, 12, 12),
@@ -197,10 +198,25 @@ class _CartItemTile extends StatelessWidget {
                       style: text.bodySmall,
                     ),
                     const SizedBox(height: 6),
-                    Text(
-                      '\$${item.price.toStringAsFixed(2)}',
-                      style: text.titleMedium?.copyWith(color: c.primary),
+                    Wrap(
+                      spacing: 6,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Text(
+                          '\$${item.total.toStringAsFixed(2)}',
+                          style: text.titleMedium?.copyWith(color: c.primary),
+                        ),
+                        if (item.quantity > 1)
+                          Text(
+                            '(\$${item.price.toStringAsFixed(2)} each)',
+                            style: text.bodySmall,
+                          ),
+                      ],
                     ),
+                    if (!item.isSecret) ...[
+                      const SizedBox(height: 8),
+                      _QuantityStepper(item: item),
+                    ],
                     const SizedBox(height: 8),
                     Wrap(
                       spacing: 8,
@@ -240,6 +256,58 @@ class _CartItemTile extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _QuantityStepper extends StatelessWidget {
+  const _QuantityStepper({required this.item});
+
+  final CartItem item;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final c = AppColors.of(context);
+    final cart = context.read<CartProvider>();
+
+    Widget button(IconData icon, VoidCallback? onPressed) => IconButton(
+          onPressed: onPressed,
+          icon: Icon(icon, size: 18),
+          color: c.primary,
+          padding: EdgeInsets.zero,
+          visualDensity: VisualDensity.compact,
+          constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+        );
+
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        border: Border.all(color: c.border),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          button(
+            Icons.remove,
+            item.quantity > 1 ? () => cart.decrement(item.id) : null,
+          ),
+          SizedBox(
+            width: 28,
+            child: Text(
+              '${item.quantity}',
+              textAlign: TextAlign.center,
+              style: text.titleMedium,
+            ),
+          ),
+          button(
+            Icons.add,
+            item.quantity < CartProvider.maxQuantity
+                ? () => cart.increment(item.id)
+                : null,
+          ),
+        ],
       ),
     );
   }
