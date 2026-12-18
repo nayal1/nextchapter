@@ -1,113 +1,119 @@
 # NextChapter
 
-NextChapter is an online bookstore for readers, built with Flutter as a final capstone project for the IOS Development course. The catalog is live: it is loaded from the public [Open Library](https://openlibrary.org/developers/api) REST API.
+An online book store for Flutter with a calm, warm, library-like design. Browse a live catalog, save books for later, get recommendations from your favorites, buy a **secret book** whose title is revealed only after purchase, and join reader clubs.
 
-The design is calm and warm: beige and light-brown tones, a library feel, a bottom navigation bar on every screen.
+Final project for Mobile Development (RMPFlutter 3301), Narxoz University.
+
+## Screenshots
+
+<table>
+  <tr>
+    <td align="center"><img src="screenshots/01-home.png" width="220" alt="Home"><br><b>Home</b><br>Genres, recommendations, secret book</td>
+    <td align="center"><img src="screenshots/02-book-detail.png" width="220" alt="Book detail"><br><b>Book detail</b><br>Cover gallery, rating, description</td>
+    <td align="center"><img src="screenshots/03-secret-book.png" width="220" alt="Secret book"><br><b>Secret book</b><br>Genre, age rating and price only</td>
+  </tr>
+  <tr>
+    <td align="center"><img src="screenshots/04-cart.png" width="220" alt="Cart"><br><b>Cart</b><br>Quantity, selection, subtotal</td>
+    <td align="center"><img src="screenshots/05-payment.png" width="220" alt="Payment"><br><b>Payment</b><br>Validated demo form</td>
+    <td align="center"><img src="screenshots/06-clubs.png" width="220" alt="Club"><br><b>Clubs</b><br>Posts, likes, comments</td>
+  </tr>
+  <tr>
+    <td align="center"><img src="screenshots/07-favorites.png" width="220" alt="Favorites"><br><b>Favorites</b><br>Move to Pending, add to cart</td>
+    <td align="center"><img src="screenshots/08-dark-mode.png" width="220" alt="Dark mode account"><br><b>Account, dark theme</b><br>Profile, settings, purchases</td>
+    <td></td>
+  </tr>
+</table>
 
 ## Features
 
-- **Live catalog** from Open Library: recommended books, top selling by genre, popular sections, search, and a "You May Also Like" block on every book page.
-- **Book page** with a cover gallery (swipe and page dots when a book has several covers), the full description from the API, details, a rating and user reviews. Covers fly in with a Hero transition.
-- **Favorites, Pending ("buy later") and Cart.** Cart items have quantity buttons (+ / -), select-all, a subtotal and an Undo snackbar when something is removed.
-- **Checkout flow:** Payment (validated form), Success screen, and a Previous Purchases history.
-- **Secret Book:** the buyer sees only the genre, the age rating and the price. The real book is revealed after purchase. Pull-to-refresh on Home shows a different secret book (a different genre), and variants that were already bought never appear again.
-- **Recommendations** based on favorites: a simple content-based algorithm (no LLM). Favorite genres are counted, popular books from the top genres are loaded, already liked books are removed, and the rest is ranked by genre matches. It can be switched off in Account.
-- **Book clubs:** a list with a genre filter and sorting, a club page with posts, likes and comments. Everything is stored on the device.
-- **Preview reader:** 5 pages of sample text, with "Add to Cart" and "Save for later" at the end.
-- **Account:** Edit Profile, Change Password, Previous Purchases, Dark mode and Personalized recommendations toggles.
-- **Light and dark themes**, applied before the first frame.
+- **Live catalog.** Books, covers, ratings and descriptions come from the [Open Library API](https://openlibrary.org/developers/api). Home has genre chips, search, "Top Selling" and Pull-to-Refresh.
+- **Favorites and Pending.** Favorites are books you like. Pending is a separate "save for later" list. A book can move between them or into the cart.
+- **Recommendations.** Content-based: the genres and authors of your favorites are used to search for similar books. There is no LLM, and the Account page has a toggle to turn personalization off.
+- **Secret books.** The buyer sees only the genre, age rating and price. The real book is picked after purchase from that genre and never repeats a book already owned.
+- **Cart.** Select items, change quantity (1 to 10), remove with Undo, buy one item or all selected.
+- **Payment.** Validated demo form (16-digit card, MM/YY not expired, 3-digit CVV). Nothing is charged and card details are never stored.
+- **Clubs.** Join interest clubs, write posts, like and comment. Stored locally.
+- **Account.** Edit profile, change password, order history, dark mode toggle.
+- **Theme.** Light and dark palettes, switchable from the moon/sun icon on every screen. The choice survives a restart.
+- **Guest mode.** Browsing is open. Cart, favorites, pending, buying, reviews, clubs and the Account page require login.
 
-## Login and access rules
+### Demo login
 
-Login is a stub for the demo:
+| Field | Value |
+| --- | --- |
+| Email | `naya@narxoz.kz` |
+| Password | `1234` |
 
-| Email | Password |
-|---|---|
-| `naya@narxoz.kz` | `1234` |
-
-Browsing is open to guests. A guest is asked to sign in when they try to do something with a book (cart, favorites, pending, review), join a club, post, like or comment, or open the Account page. Wrong email, wrong password and empty or invalid fields all show their own error messages.
+Login is a local stub for the course. The session email and password are stored in the iOS Keychain through `flutter_secure_storage`.
 
 ## Architecture
 
+State management is **Provider** (`ChangeNotifier`). The code is split into layers:
+
 ```
 lib/
-├── main.dart            # startup: loads storage and session, registers providers
-├── data/                # static data (secret book variants, seed clubs and posts)
-├── models/              # Book, CartItem, Order, Club, ClubPost, Review, ...
-├── providers/           # ChangeNotifier classes (state and business logic)
-├── screens/             # full screens
-├── services/            # ApiService (HTTP) and StorageService (SharedPreferences)
-├── theme/               # colors and ThemeData for light and dark themes
-├── utils/               # small helpers (navigation, snackbars, auth guard, formatters)
-└── widgets/             # reusable widgets (cards, bottom navigation, cover, ...)
+  main.dart          startup and MultiProvider
+  data/              seed data (secret book variants, seed clubs and posts)
+  models/            Book, CartItem, Order, Review, Club, ClubPost, SecretPick, WorkDetails
+  providers/         auth, books, cart, favorites, pending, orders, reviews, clubs,
+                     search, recommendations, secret_book, settings, theme, nav
+  screens/           home, book_detail, preview, cart, payment, success, favorites,
+                     pending, clubs, club, search, account, login, edit_profile,
+                     change_password, purchases
+  services/          api_service.dart (HTTP), storage_service.dart (disk)
+  theme/             app_theme.dart (light and dark palettes)
+  utils/             helpers: auth guard, snackbars, input formatters, image proxy
+  widgets/           reusable UI: book card, cover, gallery, bottom nav, error view
+test/                book_test.dart
 ```
 
-Models know nothing about the UI, providers know nothing about widgets, and screens only read state and call provider methods.
+### State and multi-screen sync
 
-### State management: Provider
+All screens read the same providers, so a change shows up everywhere at once. For example, the badges on the bottom navigation bar (Pending, Favorites, Cart) update on every screen when a book is added anywhere.
 
-State is shared between screens with [`provider`](https://pub.dev/packages/provider). All providers are registered once in `main.dart` with `MultiProvider`.
-
-| Provider | Responsibility |
-|---|---|
-| `AuthProvider` | stub login, session, profile, password change |
-| `ThemeProvider` | light or dark theme |
-| `NavProvider` | selected tab of the bottom bar |
-| `BooksProvider` | home sections, genre filter, book details |
-| `SearchProvider` | search with idle, loading, results and error states |
-| `CartProvider` | cart items, quantity, selection, subtotal |
-| `FavoritesProvider`, `PendingProvider` | saved lists (share the `BookListProvider` base class) |
-| `OrdersProvider` | checkout, purchase history, secret book reveal |
-| `SecretBookProvider` | current secret book, skips bought ones |
-| `RecommendationsProvider` | recommendations from favorites |
-| `ReviewsProvider`, `ClubsProvider` | reviews, clubs, posts, likes, comments |
-| `SettingsProvider` | personalized recommendations switch |
-
-Two providers depend on others through `ChangeNotifierProxyProvider`: `RecommendationsProvider` is recalculated whenever favorites change, and `SecretBookProvider` is updated whenever orders change.
-
-Rule used everywhere: `context.watch` is used inside `build()` so the widget rebuilds when data changes, and `context.read` is used inside event handlers (button taps) where no subscription is needed. For example, the bottom bar watches the cart, favorites and pending providers, so the badges update on every screen at once.
+- `context.watch` is used inside `build` to subscribe and rebuild (for example `FavoriteButton`, `AppBottomNav`).
+- `context.read` is used inside event handlers such as `onTap` and `onPressed`, where only a method call is needed and a subscription would be wrong.
+- `ChangeNotifierProxyProvider` connects dependent providers: `RecommendationsProvider` follows `FavoritesProvider`, and `SecretBookProvider` follows `OrdersProvider`.
+- Lists are exposed as unmodifiable, so the UI can change state only through provider methods that call `notifyListeners()`.
 
 ## Networking
 
-The app uses two Open Library endpoints:
+`ApiService` wraps the `http` package:
 
-- `GET /search.json`: books for every home section, search and recommendations (only the needed `fields` are requested, with `sort=readinglog` or `want_to_read` for popularity);
-- `GET /works/{id}.json`: full description and all cover ids of a book.
+- 15 second timeout, with readable messages for timeout and no connection.
+- Automatic retry (2 times, with 1 s and 2 s delays) on HTTP 429, 502, 503 and 504.
+- If a sorted search fails, it retries once without sorting.
+- Models are type-safe. `Book.fromJson` uses `(json['price'] as num).toDouble()`, so an `int` from the server cannot crash the app. `Book.fromSearchJson` is tolerant of fields that can be a `String` or a `List`.
 
-Details:
+Every request has three UI states, driven by an enum and a `switch`: **Loading** (spinner), **Success** (data) and **Error** (message with a **Retry** button). Each Home section loads independently, so one failing section does not break the page. Pull-to-Refresh keeps the old data if the refresh fails.
 
-- **Type-safe parsing.** `Book.fromJson` casts every field explicitly, for example `(json['price'] as num).toDouble()`. The search response is tolerant: `first_sentence` may be a string or a list, descriptions may be a string or an object, and missing fields get defaults.
-- **Three UI states** on every network screen: a spinner while loading, the content on success, and an error message with a **Retry** button.
-- **Resilience.** Requests time out after 15 seconds. Temporary server errors (429, 502, 503, 504) are retried automatically. If a sorted query fails, it is repeated without sorting. A failed home section does not break the others, and a failed Pull-to-Refresh keeps the old data on screen.
-- **Price and age rating.** Open Library has no prices or age ratings, so the price is derived deterministically from the book id (USD 9.99 to 24.99) and the age rating from the genre.
+Open Library does not sell books, so prices (9.99 to 24.99) are derived deterministically from the book id, and the age rating is derived from the genre.
 
-### Cover images
-
-Cover images are served from `archive.org`, which is unreachable on some networks. As a workaround, covers are loaded through the free image proxy `wsrv.nl` first, then directly, with several automatic retries. A placeholder icon is shown until the real cover arrives. Covers are cached on disk, so they appear without internet after the first load.
+Cover images come from archive.org, which can time out on some networks, so they go through the free image proxy `wsrv.nl` with retries and a direct-load fallback. They are cached on disk by `cached_network_image`.
 
 ## Local storage
 
-| Where | What |
-|---|---|
-| `shared_preferences` (JSON via `jsonEncode`) | theme, cart, favorites, pending, reviews, orders, settings, profile, club posts and joined clubs |
-| `flutter_secure_storage` (Keychain on iOS, Keystore on Android) | login session and password |
-| disk cache (`cached_network_image`) | book covers |
+| What | Where | Format |
+| --- | --- | --- |
+| Theme (light or dark) | `shared_preferences`, read **before** `runApp()` | bool |
+| Cart, favorites, pending | `shared_preferences` | JSON via `jsonEncode` |
+| Orders, reviews, settings, profile | `shared_preferences` | JSON |
+| Club posts and joined clubs | `shared_preferences` | JSON |
+| Session email and password | iOS Keychain (`flutter_secure_storage`) | string |
+| Book covers | disk cache (`cached_network_image`) | image |
 
-The theme and the session are loaded **before** `runApp()`, so the app starts in the right theme and login state. Every loader is wrapped in `try/catch`, so corrupted data can never crash the app on a cold start. Card numbers are never stored, even locally.
+`main()` awaits storage and auth before `runApp()`, and the providers load their data in their constructors inside `try/catch`, so damaged data cannot crash a cold start. After force-quitting the app, the theme, login, cart, favorites, orders and club posts come back unchanged.
 
-To check persistence: add books to the cart, favorites and pending, place an order, write a review and a club post, switch the theme, then kill the app and start it again. Everything stays.
+## Limitations
 
-## Notes and limitations
+- The catalog itself is not cached offline. Without internet, Home shows the Error state with Retry.
+- Login and payment are demo stubs with no backend.
+- Clubs, posts and comments are stored on the device and are not shared between devices.
+- Genre labels come from Open Library search results, so a book can carry a genre that does not match its real one.
 
-- Login is a demo stub, there is no real backend.
-- Payment is a demo: nothing is charged and card details are not stored.
-- The preview text is original sample text shared by all books, not an excerpt from the book.
-- Clubs, posts, comments, likes and reviews live only on the device; they are not shared between users.
-- Favorites, cart and other lists are not per-user, since there is a single stub account.
+## Run
 
-## Running the project
-
-Requirements: Flutter (stable channel) with the Dart SDK version from `pubspec.yaml`, Xcode for iOS, and CocoaPods (`flutter_secure_storage` has native iOS code).
+Requirements: Flutter (Dart 3), Xcode with an iOS simulator, CocoaPods.
 
 ```bash
 flutter pub get
@@ -115,13 +121,12 @@ cd ios && pod install && cd ..
 flutter run
 ```
 
-Run the unit tests and the static analysis:
+Tests:
 
 ```bash
 flutter test
-flutter analyze
 ```
 
 ## Packages
 
-`provider`, `http`, `shared_preferences`, `flutter_secure_storage`, `cached_network_image`, `google_fonts`.
+`provider`, `http`, `shared_preferences`, `flutter_secure_storage`, `cached_network_image`, `google_fonts` (Lora for headings, Inter for body text).
